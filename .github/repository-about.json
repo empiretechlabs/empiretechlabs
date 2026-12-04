@@ -1,0 +1,15 @@
+{
+  "_comment": "Synced to GitHub About by .github/workflows/sync-repo-about.yml",
+  "description": "Software studio for web apps, bots, automation & fintech builds.",
+  "homepage": "https://empiretech.com.ng",
+  "topics": [
+    "nextjs",
+    "react",
+    "typescript",
+    "nodejs",
+    "fullstack",
+    "fintech",
+    "automation",
+    "web-development"
+  ]
+}

@@ -1,0 +1,6 @@
+# Applied automatically if the Settings GitHub App is installed:
+# https://github.com/apps/settings
+repository:
+  description: Software studio for web apps, bots, automation & fintech builds.
+  homepage: https://empiretech.com.ng
+  topics: nextjs, react, typescript, nodejs, fullstack, fintech, automation, web-development

@@ -1,0 +1,54 @@
+name: Sync repository About
+
+# GITHUB_TOKEN cannot change description / topics (administration scope).
+# Add a fine-grained PAT for this repo only (Administration: read+write) as
+# repository secret REPO_SETTINGS_TOKEN, then re-run this workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/repository-about.json
+      - .github/workflows/sync-repo-about.yml
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync-about:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply About metadata
+        env:
+          TOKEN: ${{ secrets.REPO_SETTINGS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then
+            echo "::notice::REPO_SETTINGS_TOKEN is not set — About block unchanged. Add a fine-grained PAT (this repo, Administration read+write) as secret REPO_SETTINGS_TOKEN, then re-run."
+            exit 0
+          fi
+
+          DESCRIPTION=$(jq -r '.description' .github/repository-about.json)
+          HOMEPAGE=$(jq -r '.homepage' .github/repository-about.json)
+
+          CODE=$(jq -n --arg d "$DESCRIPTION" --arg h "$HOMEPAGE" '{description:$d,homepage:$h}' \
+            | curl -s -o /tmp/about-patch.json -w '%{http_code}' -X PATCH \
+                "https://api.github.com/repos/${GITHUB_REPOSITORY}" \
+                -H "Authorization: Bearer $TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                -d @-)
+          echo "PATCH repository: HTTP $CODE"
+          if [ "$CODE" != "200" ]; then cat /tmp/about-patch.json; exit 1; fi
+
+          CODE=$(jq '{names:.topics}' .github/repository-about.json \
+            | curl -s -o /tmp/about-topics.json -w '%{http_code}' -X PUT \
+                "https://api.github.com/repos/${GITHUB_REPOSITORY}/topics" \
+                -H "Authorization: Bearer $TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                -d @-)
+          echo "PUT topics: HTTP $CODE"
+          if [ "$CODE" != "200" ]; then cat /tmp/about-topics.json; exit 1; fi
+
+          echo "Updated description, website, and topics from repository-about.json"
